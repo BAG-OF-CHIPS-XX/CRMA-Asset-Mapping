@@ -56,40 +56,6 @@ def combine_data(dashboard,dashboard_fields,lens,lens_fields,dataflow,dataflow_f
     fields_lookup = pd.concat([viz_fields, etl_fields], ignore_index=True) 
     return fields_lookup
 
-def authenticate_ms():
-    # Your Azure AD app details
-    client_id = os.environ.get('sbi_sharepoint_id')
-    client_secret = os.environ.get('sbi_sharepoint_secret')
-    # sharepoint_url = 'https://honeywellprod.sharepoint.com/teams/AEROCommercialExcellenceSales'
-    # Microsoft Graph API endpoint for token issuance
-    tenant_id = '96ece526-9c7d-48b0-8daf-8b93c90a5d18'
-    token_url = f"https://login.microsoftonline.com/{tenant_id}/oauth2/v2.0/token"
-    # Parameters for token request
-    payload = {
-        'grant_type': 'client_credentials',
-        'client_id': client_id,
-        'client_secret': client_secret,
-        'scope': 'https://graph.microsoft.com/.default'
-    }
-    # Requesting access token
-    response = requests.post(token_url, data=payload)
-    access_token = response.json()['access_token']
-    headers={"Authorization": "Bearer " + access_token,
-             'Content-type': 'application/json'
-             }
-    return headers
-
-def upload_file(file_path,df):
-    file_url = f"https://graph.microsoft.com/v1.0/sites/fbbfe8a6-e0d3-426d-90ef-5c5e413ffa17,01caed1f-6c8c-4761-a4c0-372a0f2c0d2b/drive/root:{file_path}:/content"
-    content = df.to_records(index=False).tostring()
-    excel_bytes = io.BytesIO()
-    df.to_excel(excel_bytes, index=False)
-    content = excel_bytes.getvalue()
-    excel_bytes.close()
-    response = requests.put(file_url,headers=headers,data=content)
-    return None
-
-
 if __name__ == "__main__":
     # datasets = Datasets.extract().to_excel('Datasets.xlsx',index=False)
     dashboard = Dashboards.extract()
@@ -102,5 +68,3 @@ if __name__ == "__main__":
     dataflow_fields = ExtractFieldsDataflowsRecipes.extract('dataflows')
     fields_lookup = combine_data(dashboard,dashboard_fields,lens,lens_fields,dataflow,dataflow_fields,recipe,recipe_fields)
     fields_lookup.to_excel('Fields_lookup.xlsx',index=False)
-    headers = authenticate_ms()
-    upload_file("/teams/AEROCommercialExcellenceSales/Shared%20Documents/General/Data,%20Tools%20and%20Analytics/Analytics%20Operations/sfdc_fields_lookup.xlsx",fields_lookup)
